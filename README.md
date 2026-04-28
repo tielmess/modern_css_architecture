@@ -4,6 +4,6 @@ A declarative, high-performance architecture using Cascade Layers, CUBE methodol
 
 [Demo](https://trudymessingham.co.uk/playground/css_evangelist_architecture/modern-css-architecture/)
 
-🧪 Please test fully before deploying.
-
 🔧 Code is offered "as is".
+
+🧪 Please test fully before deploying.
