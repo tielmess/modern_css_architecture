@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Modern CSS Architecture | CSS Evangelist Demo</title>
+    <style>
+      /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           =LAYERS & ARCHITECTURE
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        */
+      @layer reset, base, layout, components, utilities;
+
+      @layer reset {
+        *,
+        *::before,
+        *::after {
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0;
+        }
+        img {
+          display: block;
+          max-width: 100%;
+        }
+      }
+
+      @layer base {
+        :root {
+          --brand-color: #3c5d4a;
+          --brand-light: #e9eee3;
+          --text-primary: #1a1a1a;
+          --bg-primary: #ffffff;
+          --font-main: system-ui, -apple-system, sans-serif;
+          --transition-smooth: 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        html {
+          scroll-behavior: smooth;
+        }
+
+        body {
+          font-family: var(--font-main);
+          line-height: 1.6;
+          color: var(--text-primary);
+          background-color: var(--bg-primary);
+          min-width: 350px;
+        }
+
+        section {
+          padding: 8rem 2rem;
+        }
+
+        h1,
+        h2 {
+          line-height: 1.1;
+          text-wrap: balance;
+          margin-bottom: 1rem;
+        }
+        h1 {
+          font-size: clamp(2.5rem, 1.5rem + 5vw, 5rem);
+        }
+        h2 {
+          font-size: clamp(1rem, 1.2rem + 3vw, 2.5rem);
+        }
+        p {
+          text-wrap: pretty;
+        }
+      }
+
+      /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           =COMPOSITION (CUBE CSS)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        */
+      @layer layout {
+        .stack > * + * {
+          margin-top: var(--space, 1.5rem);
+        }
+
+        .grid-auto-fit {
+          display: grid;
+          grid-template-columns: repeat(
+            auto-fit,
+            minmax(min(300px, 100%), 1fr)
+          );
+          gap: 2rem;
+        }
+
+        .center-content {
+          max-width: 1100px;
+          margin-inline: auto;
+        }
+      }
+
+      /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           =COMPONENTS & CONTAINER QUERIES
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        */
+      @layer components {
+        /* Scroll Progress Bar */
+        .progress-bar {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 6px;
+          background: var(--brand-color);
+          transform-origin: 0 50%;
+          z-index: 1000;
+          animation: grow-progress auto linear forwards;
+          animation-timeline: scroll(root);
+        }
+
+        @keyframes grow-progress {
+          from {
+            transform: scaleX(0);
+          }
+          to {
+            transform: scaleX(1);
+          }
+        }
+
+        /* The "Smart" Card */
+        .card-container {
+          container-type: inline-size;
+        }
+
+        .card {
+          background: var(--brand-light);
+          border: 2px solid transparent;
+          border-radius: 12px;
+          padding: 2rem;
+          transition: var(--transition-smooth);
+        }
+
+        /* Exception: Featured State */
+        .card[data-state="featured"] {
+          background: var(--brand-color);
+          color: white;
+          box-shadow: 0 20px 40px -10px rgba(60, 93, 74, 0.3);
+        }
+
+        /* Container Query logic */
+        @container (min-width: 500px) {
+          .card__inner {
+            display: grid;
+            grid-template-columns: 100px 1fr;
+            gap: 2rem;
+            align-items: center;
+          }
+        }
+
+        /* Back to Top Button */
+        .back-to-top {
+          position: fixed;
+          bottom: 2rem;
+          right: 2rem;
+          background: var(--brand-color);
+          color: white;
+          text-decoration: none;
+          padding: 0.8rem 1.2rem;
+          border-radius: 50px;
+          border: 2px solid var(--brand-light);
+          font-weight: bold;
+          /* Default state for Firefox/older browsers */
+          opacity: 1;
+          visibility: visible;
+        }
+
+        /* Only hide it if we know we can animate it back in */
+        @supports (animation-timeline: scroll()) {
+          .back-to-top {
+            opacity: 0;
+            visibility: hidden;
+            animation: fade-in auto linear forwards;
+            animation-timeline: scroll();
+            animation-range: 0px 600px;
+          }
+        }
+
+        @keyframes fade-in {
+          to {
+            opacity: 1;
+            visibility: visible;
+          }
+        }
+
+        /* Reveal Sections on Scroll */
+        .reveal {
+          animation: reveal-up auto linear both;
+          view-timeline-name: --reveal;
+          animation-timeline: --reveal;
+          animation-range: entry 10% cover 30%;
+        }
+
+        @keyframes reveal-up {
+          from {
+            opacity: 0;
+            transform: translateY(40px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      }
+
+      /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           =UTILITIES
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        */
+      @layer utilities {
+        .text-center {
+          text-align: center;
+        }
+        .brand-text {
+          color: var(--brand-color);
+        }
+        .visually-hidden {
+          clip: rect(0 0 0 0);
+          clip-path: inset(50%);
+          height: 1px;
+          overflow: hidden;
+          position: absolute;
+          white-space: nowrap;
+          width: 1px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress-bar"></div>
+
+    <header
+      class="center-content stack text-center"
+      style="--space: 4rem; padding-top: 10rem"
+    >
+      <h1 style="font-size: clamp(2.5rem, 8vw, 5rem)">
+        Modern <span class="brand-text">CSS Architecture</span>
+      </h1>
+      <p style="max-width: 60ch; margin-inline: auto; font-size: 1.2rem">
+        A declarative, high-performance architecture using Cascade Layers, CUBE
+        methodology, and Zero-JS scroll animations.
+      </p>
+      <p style="max-width: 60ch; margin-inline: auto; font-size: 1.2rem">
+        <strong>NOTE:</strong> Chromium and Safari have fully embraced
+        Scroll-driven Animations (SDA), Firefox currently has them behind a
+        developer&nbsp;flag.
+      </p>
+    </header>
+
+    <main class="center-content">
+      <section class="reveal stack">
+        <h2 class="brand-text">The "Smart" Components</h2>
+        <p>
+          The cards below change their layout based on their
+          <strong>container width</strong>, not the screen size.
+        </p>
+
+        <div class="grid-auto-fit">
+          <div class="card-container">
+            <article class="card stack">
+              <div class="card__inner">
+                <div
+                  style="background: #ccc; aspect-ratio: 1; border-radius: 8px"
+                ></div>
+                <div>
+                  <h3>Standard Block</h3>
+                  <p>
+                    This card adapts its internal flex/grid flow using Container
+                    Queries.
+                  </p>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="card-container">
+            <article class="card stack" data-state="featured">
+              <div class="card__inner">
+                <div
+                  style="
+                    background: rgba(255, 255, 255, 0.2);
+                    aspect-ratio: 1;
+                    border-radius: 8px;
+                  "
+                ></div>
+                <div>
+                  <h3>Featured Exception</h3>
+                  <p>
+                    CUBE exceptions using data-attributes instead of BEM
+                    modifiers.
+                  </p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="reveal stack text-center">
+        <h2 class="brand-text">Scroll-Driven Everything</h2>
+        <p>
+          Notice the progress bar at the top and the "Back to Top" button
+          appearing below. All handled by the browser's compositor thread: no JS
+          listeners required.
+        </p>
+        <div
+          style="
+            height: 100vh;
+            background: var(--brand-light);
+            border-radius: 20px;
+            display: grid;
+            place-content: center;
+          "
+        >
+          <p>Here's a paragraph in the center...</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="text-center" style="padding: 4rem; background: #eee">
+      <p>&copy; 2026 CSS Evangelist Architecture</p>
+    </footer>
+
+    <a href="#" class="back-to-top">↑ Back to Top</a>
+  </body>
+</html>
